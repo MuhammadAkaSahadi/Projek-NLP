@@ -1,0 +1,51 @@
+================================================================================
+LAPORAN TAHAP 02: PEMBERSIHAN, PREPROCESSING & STRATIFIED SPLIT
+================================================================================
+Dataset Sumber   : D:\M AKA file\Sekolah\SEMESTER 7\NLP\tugas akhir\01_data\01_berita_pertanian_raw.csv
+Random Seed      : 42
+Target Model     : indobenchmark/indobert-large-p1 (max_length=384)
+
+1. STATISTIK PEMBERSIHAN & DEDUPLIKASI
+--------------------------------------------------------------------------------
+Jumlah data awal                 : 876
+Dibuang (kosong/pendek <100 chr) : 0
+Dibuang (label kosong/tak valid) : 0
+Dibuang (duplikat URL)           : 0
+Dibuang (duplikat judul)         : 4
+Dibuang (duplikat isi)           : 0
+Jumlah data bersih siap split    : 872
+
+2. DISTRIBUSI KELAS & STRATIFIED SPLIT (70% / 15% / 15%)
+--------------------------------------------------------------------------------
+Kelas                    Total   Train     Val    Test
+--------------------------------------------------------------------------------
+Harga Naik                 305     213      46      46
+Harga Turun                 74      52      11      11
+Stabil / Kebijakan         493     345      74      74
+--------------------------------------------------------------------------------
+TOTAL                      872     610     131     131
+
+3. STATISTIK PANJANG TEKS & TOKENISASI INDOBERT
+--------------------------------------------------------------------------------
+Panjang kata  -> min: 49, median: 344, p90: 575, max: 1451
+Tokenizer     -> Tidak dimuat (dilewati (--skip-tokenizer)). Audit subword dilewati.
+
+4. CONTOH DATASET SEBELUM DAN SESUDAH PREPROCESSING
+--------------------------------------------------------------------------------
+[Contoh #1] Label: Harga Naik (id=0)
+  Judul Mentah : Bapanas: Kenaikan Harga Gula demi Jaga Keseimbangan Ekosistem
+  Judul Bersih : Bapanas: Kenaikan Harga Gula demi Jaga Keseimbangan Ekosistem
+  Isi Mentah   : REPUBLIKA.CO.ID, JAKARTA -- Kepala Badan Pangan Nasional (Bapanas) Arief Prasetyo Adi mengatakan kenaikan harga gula konsumsi setelah penyesuaian Harga Pokok Produksi merupakan upaya pemerintah menjaga keseimbangan ekosi...
+  Teks Bersih  : Bapanas: Kenaikan Harga Gula demi Jaga Keseimbangan Ekosistem. Kepala Badan Pangan Nasional (Bapanas) Arief Prasetyo Adi mengatakan kenaikan harga gula konsumsi setelah penyesuaian Harga Pokok Produksi merupakan upaya pemerintah menjaga kes...
+
+[Contoh #2] Label: Stabil / Kebijakan (id=2)
+  Judul Mentah : Produsen Pakan dan Peternak Janji Bakal Serap Jagung Petani
+  Judul Bersih : Produsen Pakan dan Peternak Janji Bakal Serap Jagung Petani
+  Isi Mentah   : REPUBLIKA.CO.ID, JAKARTA -- Gabungan Perusahaan Makanan Ternak (GPMT) bersama Perhimpunan Insan Perunggasan Rakyat Indonesia (Pinsar) serta Satgas Pangan berkomitmen mendukung Kementerian Pertanian (Kementan) untuk menye...
+  Teks Bersih  : Produsen Pakan dan Peternak Janji Bakal Serap Jagung Petani. Gabungan Perusahaan Makanan Ternak (GPMT) bersama Perhimpunan Insan Perunggasan Rakyat Indonesia (Pinsar) serta Satgas Pangan berkomitmen mendukung Kementerian Pertanian (Kementan...
+
+[Contoh #3] Label: Harga Naik (id=0)
+  Judul Mentah : Harga Bahan Pangan Tinggi Awal Ramadhan, Telur dan Cabai Masih Naik
+  Judul Bersih : Harga Bahan Pangan Tinggi Awal Ramadhan, Telur dan Cabai Masih Naik
+  Isi Mentah   : REPUBLIKA.CO.ID, CIREBON – Memasuki awal puasa, harga sejumlah bahan pangan di pasar tradisional belum menunjukkan penurunan. Tak hanya memberatkan konsumen, kondisi itu juga menurunkan omset pedagang sayur keliling. Seo...
+  Teks Bersih  : Harga Bahan Pangan Tinggi Awal Ramadhan, Telur dan Cabai Masih Naik. Memasuki awal puasa, harga sejumlah bahan pangan di pasar tradisional belum menunjukkan penurunan. Tak hanya memberatkan konsumen, kondisi itu juga menurunkan omset pedaga...
