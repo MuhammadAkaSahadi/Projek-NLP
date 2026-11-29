@@ -10,10 +10,12 @@ Acuan:
   335,2 juta parameter, 24 layer, 16 attention heads, hidden size 1024).
  
 Konfigurasi Optimal untuk PC Target (i5-12400F + RAM 16 GB + RTX 3050 8 GB):
-- Menggunakan PyTorch CUDA + Mixed Precision (FP16)
+- Menggunakan PyTorch CUDA + Mixed Precision BF16 (bfloat16) — jauh lebih stabil
+  dibanding FP16 untuk mencegah training collapse pada IndoBERT-Large 24 layer
 - batch_size = 4 dengan gradient_accumulation_steps = 4 (effective batch = 16)
 - gradient_checkpointing = True (hemat VRAM aktivasi 24 layer pada 8 GB VRAM)
-- Class-weighted CrossEntropyLoss (mode 'sqrt' / 'balanced') untuk menangani
+- Learning rate = 1e-5, epochs = 10, early stopping patience = 4
+- Class-weighted CrossEntropyLoss (mode 'balanced') untuk menangani
   ketidakseimbangan kelas (Harga Turun lebih sedikit dibanding Stabil / Kebijakan)
 - Early Stopping & Best Model Checkpoint berdasarkan Validation Macro-F1
 
@@ -153,15 +155,39 @@ def hitung_bobot_kelas(labels: np.ndarray, mode: str = "sqrt") -> torch.Tensor |
     return torch.tensor(weights, dtype=torch.float32)
 
 
-def get_amp_tools(use_fp16: bool, device: torch.device):
-    """Inisialisasi autocast dan GradScaler secara kompatibel lintas versi PyTorch."""
-    enabled = bool(use_fp16 and device.type == "cuda")
-    if not enabled:
+def resolve_precision(requested: str, device: torch.device) -> str:
+    """Menentukan presisi numerik aman untuk device target (default bf16 di RTX 3050)."""
+    if device.type != "cuda":
+        return "fp32"
+    if requested == "bf16":
+        if hasattr(torch.cuda, "is_bf16_supported") and torch.cuda.is_bf16_supported():
+            return "bf16"
+        print("[!] GPU tidak mendukung BF16, fallback otomatis ke FP32 agar stabil.")
+        return "fp32"
+    return requested
+
+
+def get_amp_tools(precision: str, device: torch.device):
+    """
+    Inisialisasi autocast dan GradScaler:
+    - bf16: autocast bfloat16 TANPA GradScaler (rentang eksponen sama dengan FP32)
+    - fp16: autocast float16 + GradScaler
+    - fp32: tanpa autocast / tanpa GradScaler
+    """
+    if device.type != "cuda" or precision == "fp32":
         return (lambda: nullcontext()), None
 
+    if precision == "bf16":
+        if hasattr(torch, "amp") and hasattr(torch.amp, "autocast"):
+            autocast_fn = lambda: torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=True)
+        else:
+            autocast_fn = lambda: torch.cuda.amp.autocast(dtype=torch.bfloat16, enabled=True)
+        return autocast_fn, None
+
+    # fp16
     if hasattr(torch, "amp") and hasattr(torch.amp, "GradScaler"):
         scaler = torch.amp.GradScaler("cuda", enabled=True)
-        autocast_fn = lambda: torch.amp.autocast("cuda", enabled=True)
+        autocast_fn = lambda: torch.amp.autocast("cuda", dtype=torch.float16, enabled=True)
     else:
         scaler = torch.cuda.amp.GradScaler(enabled=True)
         autocast_fn = lambda: torch.cuda.amp.autocast(enabled=True)
@@ -251,7 +277,9 @@ def cek_lingkungan(df_train: pd.DataFrame, df_val: pd.DataFrame, args):
     print(f"Batch Size            : {args.batch_size} (Grad Accum: {args.grad_accum} -> Effective: {args.batch_size * args.grad_accum})")
     print(f"Epochs                : {args.epochs} (Early Stopping Patience: {args.patience})")
     print(f"Learning Rate         : {args.lr} (Warmup Ratio: {args.warmup_ratio}, Weight Decay: {args.weight_decay})")
-    print(f"FP16 Mixed Precision  : {args.fp16 and cuda_ok}")
+    device = torch.device("cuda" if cuda_ok else "cpu")
+    eff_prec = resolve_precision(args.precision, device)
+    print(f"Precision Mode        : {eff_prec.upper()} (diminta: {args.precision.upper()})")
     print(f"Gradient Checkpointing: {args.gradient_checkpointing}")
     print(f"Class Weight Mode     : {args.class_weight_mode}")
 
@@ -281,9 +309,9 @@ def main():
     parser.add_argument("--max-length", type=int, default=384, help="Panjang token maksimum (default: 384)")
     parser.add_argument("--batch-size", type=int, default=4, help="Batch size per langkah GPU (default: 4)")
     parser.add_argument("--grad-accum", type=int, default=4, help="Gradient accumulation steps (default: 4)")
-    parser.add_argument("--epochs", type=int, default=8, help="Maksimum jumlah epoch (default: 8)")
-    parser.add_argument("--patience", type=int, default=3, help="Early stopping patience berbasis val_macro_f1 (default: 3)")
-    parser.add_argument("--lr", type=float, default=2e-5, help="Learning rate AdamW (default: 2e-5)")
+    parser.add_argument("--epochs", type=int, default=10, help="Maksimum jumlah epoch (default: 10)")
+    parser.add_argument("--patience", type=int, default=4, help="Early stopping patience berbasis val_macro_f1 (default: 4)")
+    parser.add_argument("--lr", type=float, default=1e-5, help="Learning rate AdamW (default: 1e-5)")
     parser.add_argument("--weight-decay", type=float, default=0.01, help="Weight decay AdamW (default: 0.01)")
     parser.add_argument("--warmup-ratio", type=float, default=0.10, help="Proporsi warmup scheduler (default: 0.10)")
     parser.add_argument("--max-grad-norm", type=float, default=1.0, help="Gradient clipping norm (default: 1.0)")
@@ -291,10 +319,16 @@ def main():
         "--class-weight-mode",
         type=str,
         choices=["sqrt", "balanced", "none"],
-        default="sqrt",
-        help="Pembobotan kelas untuk data tidak seimbang (default: sqrt)",
+        default="balanced",
+        help="Pembobotan kelas untuk data tidak seimbang (default: balanced)",
     )
-    parser.add_argument("--fp16", action=argparse.BooleanOptionalAction, default=True, help="Aktifkan FP16 di CUDA (default: True)")
+    parser.add_argument(
+        "--precision",
+        type=str,
+        choices=["bf16", "fp16", "fp32"],
+        default="bf16",
+        help="Presisi training di GPU CUDA (default: bf16 agar stabil untuk IndoBERT-Large)",
+    )
     parser.add_argument(
         "--gradient-checkpointing",
         action=argparse.BooleanOptionalAction,
@@ -327,7 +361,7 @@ def main():
     )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    use_fp16 = bool(args.fp16 and device.type == "cuda")
+    precision = resolve_precision(args.precision, device)
 
     print(f"\n[*] Memuat tokenizer & model pralatih: {args.model_name}...")
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
@@ -394,10 +428,10 @@ def main():
         num_training_steps=total_optim_steps,
     )
 
-    autocast_fn, scaler = get_amp_tools(use_fp16, device)
+    autocast_fn, scaler = get_amp_tools(precision, device)
 
     print("\n" + "=" * 80)
-    print(f"MEMULAI FINE-TUNING PADA DEVICE: {device.type.upper()} (FP16={use_fp16})")
+    print(f"MEMULAI FINE-TUNING PADA DEVICE: {device.type.upper()} (PRECISION={precision.upper()})")
     print("=" * 80)
 
     history = []
@@ -499,7 +533,7 @@ def main():
                 "weight_decay": args.weight_decay,
                 "warmup_ratio": args.warmup_ratio,
                 "class_weight_mode": args.class_weight_mode,
-                "fp16": use_fp16,
+                "precision": precision,
                 "gradient_checkpointing": args.gradient_checkpointing,
                 "seed": args.seed,
                 "best_val_macro_f1": round(best_val_f1, 5),

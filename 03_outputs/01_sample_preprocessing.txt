@@ -7,28 +7,31 @@ Target Model     : indobenchmark/indobert-large-p1 (max_length=384)
 
 1. STATISTIK PEMBERSIHAN & DEDUPLIKASI
 --------------------------------------------------------------------------------
-Jumlah data awal                 : 876
+Jumlah data awal                 : 853
 Dibuang (kosong/pendek <100 chr) : 0
 Dibuang (label kosong/tak valid) : 0
 Dibuang (duplikat URL)           : 0
 Dibuang (duplikat judul)         : 4
 Dibuang (duplikat isi)           : 0
-Jumlah data bersih siap split    : 872
+Jumlah data bersih siap split    : 849
 
 2. DISTRIBUSI KELAS & STRATIFIED SPLIT (70% / 15% / 15%)
 --------------------------------------------------------------------------------
 Kelas                    Total   Train     Val    Test
 --------------------------------------------------------------------------------
-Harga Naik                 305     213      46      46
-Harga Turun                 74      52      11      11
-Stabil / Kebijakan         493     345      74      74
+Harga Naik                 297     208      44      45
+Harga Turun                 62      43      10       9
+Stabil / Kebijakan         490     343      73      74
 --------------------------------------------------------------------------------
-TOTAL                      872     610     131     131
+TOTAL                      849     594     127     128
 
 3. STATISTIK PANJANG TEKS & TOKENISASI INDOBERT
 --------------------------------------------------------------------------------
-Panjang kata  -> min: 49, median: 344, p90: 575, max: 1451
-Tokenizer     -> Tidak dimuat (dilewati (--skip-tokenizer)). Audit subword dilewati.
+Panjang kata  -> min: 49, median: 343, p90: 570, max: 1451
+Tokenizer     -> indobenchmark/indobert-large-p1 (sumber: Hugging Face Hub)
+Panjang token -> min: 70, median: 449, p90: 735, max: 1978
+Melebihi max_length=384: 580/849 (68.3%)
+Melebihi batas BERT=512    : 303/849 (35.7%)
 
 4. CONTOH DATASET SEBELUM DAN SESUDAH PREPROCESSING
 --------------------------------------------------------------------------------
@@ -37,6 +40,7 @@ Tokenizer     -> Tidak dimuat (dilewati (--skip-tokenizer)). Audit subword dilew
   Judul Bersih : Bapanas: Kenaikan Harga Gula demi Jaga Keseimbangan Ekosistem
   Isi Mentah   : REPUBLIKA.CO.ID, JAKARTA -- Kepala Badan Pangan Nasional (Bapanas) Arief Prasetyo Adi mengatakan kenaikan harga gula konsumsi setelah penyesuaian Harga Pokok Produksi merupakan upaya pemerintah menjaga keseimbangan ekosi...
   Teks Bersih  : Bapanas: Kenaikan Harga Gula demi Jaga Keseimbangan Ekosistem. Kepala Badan Pangan Nasional (Bapanas) Arief Prasetyo Adi mengatakan kenaikan harga gula konsumsi setelah penyesuaian Harga Pokok Produksi merupakan upaya pemerintah menjaga kes...
+  Subword Tokens (cuplikan): ['bapa', '##nas', ':', 'kenaikan', 'harga', 'gula', 'demi', 'jaga', 'keseimbangan', 'ekosistem', '.', 'kepala', 'badan', 'pangan', 'nasional', '(', 'bapa', '##nas', ')', 'arief', 'prasetyo', 'adi', 'mengatakan', 'kenaikan', 'harga']
 
 [Contoh #2] Label: Stabil / Kebijakan (id=2)
   Judul Mentah : Produsen Pakan dan Peternak Janji Bakal Serap Jagung Petani
