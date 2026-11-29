@@ -2,198 +2,163 @@
 LAPORAN EVALUASI TEST SET — KLASIFIKASI BERITA PERTANIAN (INDOBERT-LARGE)
 ================================================================================
 Model Path       : C:\M AKA file\Sekolah\SEMESTER 7\NLP\Projek-NLP\02_saved_models\01_indobert_pertanian
-Model Checkpoint : indobenchmark/indobert-large-p1 (Best Epoch: 1)
-Konfigurasi      : max_length=384, lr=2e-05, class_weight=sqrt
-Test Dataset     : C:\M AKA file\Sekolah\SEMESTER 7\NLP\Projek-NLP\01_data\05_test.csv (131 artikel)
+Model Checkpoint : indobenchmark/indobert-large-p1 (Best Epoch: 8)
+Konfigurasi      : max_length=320, lr=1e-05, class_weight=balanced
+Test Dataset     : C:\M AKA file\Sekolah\SEMESTER 7\NLP\Projek-NLP\01_data\05_test.csv (128 artikel)
 Device Evaluasi  : CUDA
 
 1. RINGKASAN METRIK KESELURUHAN (TEST SET)
 --------------------------------------------------------------------------------
-Accuracy                 : 75.57% (99/131)
-Macro Precision          : 49.56%
-Macro Recall             : 54.47%
-Macro F1-Score           : 51.87%
-Weighted Precision       : 69.48%
-Weighted Recall          : 75.57%
-Weighted F1-Score        : 72.36%
+Accuracy                 : 80.47% (103/128)
+Macro Precision          : 77.52%
+Macro Recall             : 72.53%
+Macro F1-Score           : 74.66%
+Weighted Precision       : 80.26%
+Weighted Recall          : 80.47%
+Weighted F1-Score        : 80.24%
 
 2. METRIK PER KELAS (CLASSIFICATION REPORT)
 --------------------------------------------------------------------------------
                     precision    recall  f1-score   support
 
-        Harga Naik     0.6792    0.7826    0.7273        46
-       Harga Turun     0.0000    0.0000    0.0000        11
-Stabil / Kebijakan     0.8077    0.8514    0.8289        74
+        Harga Naik     0.7907    0.7556    0.7727        45
+       Harga Turun     0.7143    0.5556    0.6250         9
+Stabil / Kebijakan     0.8205    0.8649    0.8421        74
 
-          accuracy                         0.7557       131
-         macro avg     0.4956    0.5447    0.5187       131
-      weighted avg     0.6948    0.7557    0.7236       131
+          accuracy                         0.8047       128
+         macro avg     0.7752    0.7253    0.7466       128
+      weighted avg     0.8026    0.8047    0.8024       128
 
 3. CONFUSION MATRIX (Baris = Ground Truth, Kolom = Prediksi)
 --------------------------------------------------------------------------------
 Aktual \ Prediksi          Harga Naik    Harga Turun Stabil / Kebij
-Harga Naik                         36              0             10
-Harga Turun                         6              0              5
-Stabil / Kebijakan                 11              0             63
+Harga Naik                         34              1             10
+Harga Turun                         0              5              4
+Stabil / Kebijakan                  9              1             64
 
-4. ANALISIS KESALAHAN KLASIFIKASI (ERROR ANALYSIS: 32/131 SALAH)
+4. ANALISIS KESALAHAN KLASIFIKASI (ERROR ANALYSIS: 25/128 SALAH)
 --------------------------------------------------------------------------------
-[1] No=157 | Panjang=183 kata | Confidence=0.4863
-    Judul   : 4,3 Ton Beras dan 1.000 Liter Minyak Goreng Diguyur di Tiap Titik GPM, Ini Selisih Harganya
+[1] No=165 | Panjang=265 kata | Confidence=0.4885
+    Judul   : Pemerintah Naikkan Harga Gabah dan Jagung dari Petani, Ini Detail Harganya
     Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: 4,3 Ton Beras dan 1.000 Liter Minyak Goreng Diguyur di Tiap Titik GPM, Ini Selisih Harganya. Menjelang Idul Adha, harga pangan tingkat konsumen di Kabupaten Kuningan cukup tinggi. Untuk menjaga stabilitas harga sekaligus...
+    Cuplikan: Pemerintah Naikkan Harga Gabah dan Jagung dari Petani, Ini Detail Harganya. Pemerintah memutuskan untuk menaikkan harga gabah dan jagung yang dibeli dari petani. Pemerintah juga menjamin penyerapan akan dilakukan tanpa m...
 
-[2] No=238 | Panjang=419 kata | Confidence=0.4814
-    Judul   : Harga Pangan Jumat: Bawang Merah Rp 25.950 per Kg, Minyak Rp 15.940 Kg
-    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Harga Pangan Jumat: Bawang Merah Rp 25.950 per Kg, Minyak Rp 15.940 Kg. Badan Pangan Nasional (Bapanas) mencatat harga sejumlah komoditas pangan fluktuasi. Harga bawang merah naik menjadi Rp 25.950 per kilogram (kg), sed...
-
-[3] No=831 | Panjang=622 kata | Confidence=0.4412
-    Judul   : Terungkap, Ini Penyebab Harga Gabah Bisa Anjlok di Bawah Ketentuan HPP
-    Aktual  : Harga Turun  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Terungkap, Ini Penyebab Harga Gabah Bisa Anjlok di Bawah Ketentuan HPP. Pemerintah memutuskan kebijakan Perum Bulog akan menyerap gabah dari petani dengan harga Rp 6.500 per kilogram, serta beras dari penggilingan sebesa...
-
-[4] No=24 | Panjang=516 kata | Confidence=0.6119
-    Judul   : Aspirasi Mahasiswa Undip Bawa Mentan Amran Turun Langsung ke Alor
-    Aktual  : Harga Turun  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Aspirasi Mahasiswa Undip Bawa Mentan Amran Turun Langsung ke Alor. Menteri Pertanian (Mentan) Andi Amran Sulaiman memberikan apresiasi khusus kepada Adriano Padama, mahasiswa Universitas Diponegoro (Undip) asal Kabupaten...
-
-[5] No=178 | Panjang=481 kata | Confidence=0.4166
-    Judul   : Ada Rencana Impor Gula, Badan Pangan Jamin Harga Tebu Petani tidak Anjlok
-    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Ada Rencana Impor Gula, Badan Pangan Jamin Harga Tebu Petani tidak Anjlok. Badan Pangan Nasional (Bapanas) menjamin pemerintah tetap menyerap hasil panen petani tebu dalam negeri, termasuk harga gula petani tak akan turu...
-
-[6] No=603 | Panjang=403 kata | Confidence=0.4334
-    Judul   : Harga Pangan Hari Ini: Cabai Rp 44.180 per Kg dan Beras Rp 15.750 per Kg
-    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Harga Pangan Hari Ini: Cabai Rp 44.180 per Kg dan Beras Rp 15.750 per Kg. Badan Pangan Nasional (Bapanas) mencatat harga sejumlah pangan di tingkat pedagang eceran di seluruh wilayah Indonesia masih fluktuatif. Beras pre...
-
-[7] No=821 | Panjang=272 kata | Confidence=0.6216
-    Judul   : MBG Picu Lonjakan Minat Beternak Ayam dan Sapi Perah
+[2] No=722 | Panjang=277 kata | Confidence=0.8280
+    Judul   : Bulog Jamin Harga Beras Stabil Meski Biaya Kemasan Plastik Naik
     Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: MBG Picu Lonjakan Minat Beternak Ayam dan Sapi Perah. Wakil Menteri Pertanian (Wamentan) Sudaryono menyebut program Makan Bergizi Gratis (MBG) mulai memicu peningkatan minat masyarakat untuk beternak ayam dan sapi perah ...
+    Cuplikan: Bulog Jamin Harga Beras Stabil Meski Biaya Kemasan Plastik Naik. Direktur Utama Perum Bulog Ahmad Rizal Ramdhani menegaskan harga beras tetap stabil meski biaya kemasan plastik mengalami kenaikan. Rizal menyampaikan hal ...
 
-[8] No=129 | Panjang=268 kata | Confidence=0.5128
-    Judul   : Pemkab Jayapura Luncurkan Gerakan Tanam Cabai dan Bawang Merah
-    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Pemkab Jayapura Luncurkan Gerakan Tanam Cabai dan Bawang Merah. Pemerintah Kabupaten (Pemkab) Jayapura, Papua, meluncurkan gerakan menanam cabai dan bawang merah bagi masyarakat di wilayah itu sebagai upaya pengendalian ...
-
-[9] No=161 | Panjang=483 kata | Confidence=0.4107
-    Judul   : Kementan Pantau Harga Pakan Harian Demi Jaga Stabilitas Peternakan
+[3] No=185 | Panjang=181 kata | Confidence=0.6105
+    Judul   : Harga Referensi CPO Tembus 955,53 Dolar AS per Metrik Ton
     Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Kementan Pantau Harga Pakan Harian Demi Jaga Stabilitas Peternakan. Kementerian Pertanian (Kementan) menegaskan pemantauan harian harga pakan dan jagung serta koordinasi berkelanjutan dengan industri terus dilakukan guna...
+    Cuplikan: Harga Referensi CPO Tembus 955,53 Dolar AS per Metrik Ton. Kementerian Perdagangan menetapkan harga referensi untuk komoditas minyak kelapa sawit atau CPO periode 1-15 Mei 2023 sebesar 955,53 dolar AS per metrik ton. Hal...
 
-[10] No=343 | Panjang=276 kata | Confidence=0.4562
-    Judul   : Harga Gabah Tembus Rp 8.000 per Kilogram, Bulog Kesulitan Penuhi Permintaan Beras Premium
-    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Harga Gabah Tembus Rp 8.000 per Kilogram, Bulog Kesulitan Penuhi Permintaan Beras Premium. JAKARTA -- Perum Bulog menghadapi kendala dalam memproduksi dan memenuhi permintaan beras premium akibat keterbatasan bahan baku ...
-
-[11] No=799 | Panjang=223 kata | Confidence=0.4515
-    Judul   : Magetan Pastikan Stok Bahan Pangan Aman Saat Natal dan Tahun Baru
+[4] No=110 | Panjang=473 kata | Confidence=0.5231
+    Judul   : Mentan Ungkap Gula Rafinasi Bocor ke Pasar, Rusak Harga Petani
     Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Magetan Pastikan Stok Bahan Pangan Aman Saat Natal dan Tahun Baru. Pemerintah Kabupaten Magetan, Jawa Timur, memastikan pasokan dan stok bahan pangan di wilayahnya dalam kondisi aman menghadapi momentum Natal 2022 dan Ta...
+    Cuplikan: Mentan Ungkap Gula Rafinasi Bocor ke Pasar, Rusak Harga Petani. Menteri Pertanian (Mentan) Andi Amran Sulaiman menyoroti kebocoran gula rafinasi ke pasar konsumsi. Ia menilai kondisi tersebut menjadi salah satu penyebab ...
 
-[12] No=859 | Panjang=280 kata | Confidence=0.3879
-    Judul   : Inflasi Juli 2026 Naik, BPS Sebut Dampak MBG Perlu Kajian Khusus
-    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Inflasi Juli 2026 Naik, BPS Sebut Dampak MBG Perlu Kajian Khusus. Badan Pusat Statistik (BPS) menyebut dampak dimulainya kembali Program Makan Bergizi Gratis (MBG) dan periode tahun ajaran baru terhadap inflasi pangan pa...
-
-[13] No=485 | Panjang=700 kata | Confidence=0.4552
-    Judul   : Siapa Penikmat Beras Mahal?
-    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Siapa Penikmat Beras Mahal?. Oleh: Entang Sastraatmadja, Anggota Dewan Pakar DPN HKTI Di negeri ini, persepsi warga bangsa terhadap harga 1 kg beras, memang bisa macam-macam. Kalangan oligarki yang kesehariannya memakai ...
-
-[14] No=219 | Panjang=148 kata | Confidence=0.4137
-    Judul   : Panen Raya di Priangan, Harga Cabai Merah Turun Drastis
-    Aktual  : Harga Turun  -->  Prediksi: Harga Naik
-    Cuplikan: Panen Raya di Priangan, Harga Cabai Merah Turun Drastis. Petani memanen cabai merah jenis tanjung di Sukamanah, Kabupaten Ciamis, Jawa Barat, Senin (22/4/2024). Usai Lebaran harga cabai merah ditingkat petani turun dari ...
-
-[15] No=334 | Panjang=220 kata | Confidence=0.5457
-    Judul   : Harga Bawang Merah hingga Tomat Sebabkan Deflasi Juni 0,08 Persen
-    Aktual  : Harga Turun  -->  Prediksi: Harga Naik
-    Cuplikan: Harga Bawang Merah hingga Tomat Sebabkan Deflasi Juni 0,08 Persen. Badan Pusat Statistik (BPS) menyampaikan terjadi deflasi sebesar 0,08 persen secara bulanan pada Juni 2024. Pelaksana tugas (Plt) Sekretaris Utama BPS Im...
-
-[16] No=74 | Panjang=229 kata | Confidence=0.4185
-    Judul   : Kendalikan Harga Bahan Pokok, Surabaya Jalin Kerja Sama Antardaerah
-    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Kendalikan Harga Bahan Pokok, Surabaya Jalin Kerja Sama Antardaerah. Pemerintah Kota Surabaya menjalin kerja sama antardaerah dengan sejumlah produsen di Jawa Timur untuk mengendalikan harga bahan pokok. Kerja sama dilak...
-
-[17] No=122 | Panjang=285 kata | Confidence=0.3993
-    Judul   : Badan Pangan: Kenaikan Harga Jagung Kerek Harga Telur Ayam
-    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Badan Pangan: Kenaikan Harga Jagung Kerek Harga Telur Ayam. Badan Pangan Nasional (Bapanas) menyebutkan, kenaikan harga jagung yang menjadi pakan unggas secara tidak langsung turut menyumbang terhadap kenaikan harga telu...
-
-[18] No=685 | Panjang=583 kata | Confidence=0.4290
-    Judul   : Keanehan Harga Beras dari Petani, Penggilingan, hingga Konsumen, di Mana Salahnya?
-    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Keanehan Harga Beras dari Petani, Penggilingan, hingga Konsumen, di Mana Salahnya?. Harga beras tidak ada turunnya di saat stok menggunung dan kesiapan swasembada pangan. Namun kenapa petani sebagai ujung tombak produksi...
-
-[19] No=796 | Panjang=285 kata | Confidence=0.4336
-    Judul   : Harga Beras Masih Sulit Turun, Jokowi Kerahkan Senjata Bansos
-    Aktual  : Harga Turun  -->  Prediksi: Harga Naik
-    Cuplikan: Harga Beras Masih Sulit Turun, Jokowi Kerahkan Senjata Bansos. Presiden Joko Widodo (Jokowi) menyebut, hingga saat ini harga beras masih belum bisa mengalami penurunan. Karena itu, pemerintah akan terus berupaya untuk me...
-
-[20] No=7 | Panjang=526 kata | Confidence=0.5024
+[5] No=7 | Panjang=526 kata | Confidence=0.7817
     Judul   : Dampak Blokade Selat Hormuz, Pupuk Langka hingga Mesin MRI Terancam Berhenti
     Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
     Cuplikan: Dampak Blokade Selat Hormuz, Pupuk Langka hingga Mesin MRI Terancam Berhenti. Direktur Eksekutif Badan Energi Internasional, Fatih Birol, mengatakan blokade Selat Hormuz yang terjadi saat ini memicu disrupsi distribusi m...
 
-[21] No=823 | Panjang=447 kata | Confidence=0.4597
-    Judul   : Gubernur DKI Jakarta: Pasar di Ibu Kota Perlu Revitalisasi dan Integrasi
-    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Gubernur DKI Jakarta: Pasar di Ibu Kota Perlu Revitalisasi dan Integrasi. Gubernur DKI Jakarta Pramono Anung Wibowo mengakui bahwa pasar di ibu kota masih belum terintegrasi dengan sistem transportasi dan belum dikelola ...
-
-[22] No=361 | Panjang=451 kata | Confidence=0.4459
-    Judul   : Badan Pangan Minta Produsen Hingga Pedagang Patuhi Acuan Harga Gula Baru
-    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Badan Pangan Minta Produsen Hingga Pedagang Patuhi Acuan Harga Gula Baru. Badan Pangan Nasional (NFA) meminta agar acuan gula konsumsi baik di tingkat produsen hingga konsumen yang diatur pemerintah dapat dipatuhi. Kebij...
-
-[23] No=92 | Panjang=237 kata | Confidence=0.4586
-    Judul   : Pertamax Turbo Naik, Konsumen Berpotensi Pindah ke BBM Bersubsidi, Bahlil: Apa Gak Malu?
-    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Pertamax Turbo Naik, Konsumen Berpotensi Pindah ke BBM Bersubsidi, Bahlil: Apa Gak Malu?. Harga bahan bakar minyak (BBM) nonsubsidi naik. Kenaikan ini disebut berpotensi mendorong konsumen beralih menggunakan BBM bersubs...
-
-[24] No=237 | Panjang=291 kata | Confidence=0.5055
-    Judul   : Turunnya Harga Bawang Merah dan Cabai Dorong Deflasi di DIY
-    Aktual  : Harga Turun  -->  Prediksi: Harga Naik
-    Cuplikan: Turunnya Harga Bawang Merah dan Cabai Dorong Deflasi di DIY. Bank Indonesia (BI) DIY mencatat bahwa terjadi deflasi pada Agustus 2022 sebesar -0,12 persen (mtm) di DIY. Kepala Perwakilan BI DIY, Budiharto Setyawan mengat...
-
-[25] No=559 | Panjang=222 kata | Confidence=0.4427
-    Judul   : Harga Cabai untuk Tingkat Petani di Daerah Ini Tiba-Tiba Turun Drastis dalam Sepekan
-    Aktual  : Harga Turun  -->  Prediksi: Harga Naik
-    Cuplikan: Harga Cabai untuk Tingkat Petani di Daerah Ini Tiba-Tiba Turun Drastis dalam Sepekan. Harga cabai rawit jenis Samia di tingkat petani dan pasar tradisional di Kabupaten Bone Bolango dan Kota Gorontalo, Provinsi Gorontalo...
-
-[26] No=327 | Panjang=364 kata | Confidence=0.5512
-    Judul   : Wamentan Sudaryono Tegaskan Harga Pupuk Turun 20%, Jangan Mau Dibohongi Hoaks!
+[6] No=636 | Panjang=224 kata | Confidence=0.8440
+    Judul   : Ini Komoditas Pangan Paling Diburu dalam Gelaran Gerakan Pangan Murah Ramadhan
     Aktual  : Harga Turun  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Wamentan Sudaryono Tegaskan Harga Pupuk Turun 20%, Jangan Mau Dibohongi Hoaks!. Wakil Menteri Pertanian (Wamentan), Sudaryono menegaskan pemerintah telah menurunkan harga pupuk hingga 20 persen sebagai upaya meringankan ...
+    Cuplikan: Ini Komoditas Pangan Paling Diburu dalam Gelaran Gerakan Pangan Murah Ramadhan. Gerakan Pangan Murah (GPM) Spesial Ramadan Dirahmati 2026 digelar setiap hari di Kabupaten Kuningan. Dalam setiap pelaksanaannya, komoditas ...
 
-[27] No=496 | Panjang=410 kata | Confidence=0.4223
-    Judul   : Bea Cukai Tindak Impor Ilegal Beras dan Garam, Ini Respons Mentan
+[7] No=504 | Panjang=176 kata | Confidence=0.9616
+    Judul   : Rupiah Melemah Kerek Harga Kedelai, Disperindag Jateng: Harga Masih di Bawah HET
     Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Bea Cukai Tindak Impor Ilegal Beras dan Garam, Ini Respons Mentan. Menteri Pertanian (Mentan) Andi Amran Sulaiman mengapresiasi penindakan impor beras ilegal oleh Direktorat Jenderal Bea Cukai Kementerian Keuangan. Ini s...
+    Cuplikan: Rupiah Melemah Kerek Harga Kedelai, Disperindag Jateng: Harga Masih di Bawah HET. Kepala Dinas Perindustrian dan Perdagangan (Disperindag) Provinsi Jawa Tengah (Jateng), Julie Emmy, mengakui bahwa harga kedelai mengalami...
 
-[28] No=384 | Panjang=286 kata | Confidence=0.4035
-    Judul   : BPS Ungkap Produksi Padi Turun Akibat El Nino
-    Aktual  : Harga Turun  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: BPS Ungkap Produksi Padi Turun Akibat El Nino. JAKARTA -- Deputi Bidang Statistik Distribusi dan Jasa Badan Pusat Statistik (BPS) Ateng Hartono mengumumkan realisasi luas panen padi pada September 2026 seluas 0,91 juta h...
-
-[29] No=153 | Panjang=403 kata | Confidence=0.4428
-    Judul   : Harga MinyaKita Melonjak, Zulhas Beberkan Penyebabnya
+[8] No=336 | Panjang=412 kata | Confidence=0.5127
+    Judul   : Respons Bapanas dan Bulog soal Harga Gabah di Bawah HPP
     Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Harga MinyaKita Melonjak, Zulhas Beberkan Penyebabnya. Menteri Koordinator Bidang Pangan Zulkifli Hasan mengungkap penyebab kenaikan harga MinyaKita di pasaran. Ia menyebut lonjakan harga dipicu tersedotnya pasokan ke pr...
+    Cuplikan: Respons Bapanas dan Bulog soal Harga Gabah di Bawah HPP. Kepala Badan Pangan Nasional (Bapanas) Arief Prasetyo Adi angkat bicara mengenai harga gabah kering panen (GKP) yang masih berada di bawah harga pembelian pemerint...
 
-[30] No=547 | Panjang=430 kata | Confidence=0.4263
-    Judul   : Turunkan Harga Kedelai, Mendag Sederhanakan Mekanisme Bantuan
+[9] No=509 | Panjang=261 kata | Confidence=0.9729
+    Judul   : Ibas Ajak Petani Jadikan Ramadhan Momentum Pengingat Pentingnya Air
+    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Ibas Ajak Petani Jadikan Ramadhan Momentum Pengingat Pentingnya Air. Irigasi merupakan urat nadi pertanian nasional. Lebih dari 70 persen produksi padi nasional bergantung pada sistem irigasi. Secara nasional, Indonesia ...
+
+[10] No=239 | Panjang=397 kata | Confidence=0.5659
+    Judul   : Harga Beras Turun, Bapanas Perkuat Stabilisasi hingga Wilayah Timur
     Aktual  : Harga Turun  -->  Prediksi: Stabil / Kebijakan
-    Cuplikan: Turunkan Harga Kedelai, Mendag Sederhanakan Mekanisme Bantuan. Menteri Perdagangan (Mendag) Zulkifli Hasan menegaskan komitmen pemerintah untuk menurunkan harga kedelai dari Rp 14 ribu menjadi Rp 12 ribu hingga Rp 11 rib...
+    Cuplikan: Harga Beras Turun, Bapanas Perkuat Stabilisasi hingga Wilayah Timur. Badan Pangan Nasional (Bapanas) melaporkan harga beras medium dan premium mulai turun di tingkat nasional. Direktur Pengawasan Penerapan Standar Keaman...
 
-[31] No=447 | Panjang=240 kata | Confidence=0.4854
-    Judul   : Harga Gabah Mulai Turun, Bapanas Optimistis Beras Ikut Terkoreksi
-    Aktual  : Harga Turun  -->  Prediksi: Harga Naik
-    Cuplikan: Harga Gabah Mulai Turun, Bapanas Optimistis Beras Ikut Terkoreksi. Kepala Badan Pangan Nasional/National Food Agency (NFA) Arief Prasetyo Adi optimistis harga beras ikut terkoreksi dengan turunnya harga gabah di tingkat ...
-
-[32] No=301 | Panjang=308 kata | Confidence=0.4122
-    Judul   : Ramadhan 2026: Intip Daftar Harga Pangan yang Naik & Stabil
+[11] No=400 | Panjang=93 kata | Confidence=0.4786
+    Judul   : Gerakan Tanam Komoditas Diyakini Bisa Tekan Laju Inflasi di Daerah
     Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
-    Cuplikan: Ramadhan 2026: Intip Daftar Harga Pangan yang Naik & Stabil. Memasuki bulan Ramadhan 1447 Hijriah, pemerintah melalui Perum Bulog bersama Satgas Pangan terus berupaya memastikan stabilitas harga dan ketersediaan pangan b...
+    Cuplikan: Gerakan Tanam Komoditas Diyakini Bisa Tekan Laju Inflasi di Daerah. Gerakan menanam sejumlah komoditas dapat dinilai dapat mengendalikan laju inflasi di daerah. Plt. Sekretaris Jenderal Kementerian Dalam Negeri Tomsi Toh...
+
+[12] No=623 | Panjang=220 kata | Confidence=0.7746
+    Judul   : Efek Kemarau, Harga Cabai Rawit Nyaris Tembus Rp100 Ribu per Kilogram
+    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
+    Cuplikan: Efek Kemarau, Harga Cabai Rawit Nyaris Tembus Rp100 Ribu per Kilogram. JAKARTA -- Pusat Informasi Harga Pangan Strategis (PIHPS) Nasional yang dikelola Bank Indonesia mencatat harga komoditas cabai rawit merah mencapai R...
+
+[13] No=409 | Panjang=239 kata | Confidence=0.9244
+    Judul   : Panen Hancur karena Cuaca Ekstrem, Petani Korsel Gugat Perusahaan Listrik Negara
+    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Panen Hancur karena Cuaca Ekstrem, Petani Korsel Gugat Perusahaan Listrik Negara. Petani apel Korea Selatan (Korsel) Ma Yong-un cemas terhadap masa depan keluarganya. Apel-apel yang ia tanam pucat. Selain kurang manis, h...
+
+[14] No=238 | Panjang=366 kata | Confidence=0.5156
+    Judul   : Disbun Jambi Terus Berupaya Bantu Mendongkrak Harga Sawit
+    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Turun
+    Cuplikan: Disbun Jambi Terus Berupaya Bantu Mendongkrak Harga Sawit. Dinas Perkebunan (Disbun) Provinsi Jambi terus membantu mendongkrak harga Tandan Buah Segar (TBS) sawit yang dalam beberapa bulan terakhir terus menurun. Disbun ...
+
+[15] No=278 | Panjang=399 kata | Confidence=0.9145
+    Judul   : Beras Premium di Ritel di Bandung Raya Langka
+    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Beras Premium di Ritel di Bandung Raya Langka. Asosiasi Pengusaha Ritel Indonesia (Aprindo) Jawa Barat melaporkan ketersediaan beras premium di ritel yang ada di Jawa Barat langka. Kondisi tersebut diduga disebabkan kete...
+
+[16] No=391 | Panjang=395 kata | Confidence=0.7998
+    Judul   : BPS: Inflasi Tahunan Juli 2026 Naik Jadi 2,88 Persen
+    Aktual  : Harga Naik  -->  Prediksi: Harga Turun
+    Cuplikan: BPS: Inflasi Tahunan Juli 2026 Naik Jadi 2,88 Persen. Badan Pusat Statistik (BPS) mencatat deflasi sebesar 0,14 persen secara bulanan (month-to-month/mtm) pada Juli 2026. Meski demikian, inflasi secara tahunan (year-on-y...
+
+[17] No=268 | Panjang=436 kata | Confidence=0.7174
+    Judul   : Kelangkaan Beras Masih Terjadi di Sejumlah Daerah, Bapanas Jamin Stabilitas
+    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
+    Cuplikan: Kelangkaan Beras Masih Terjadi di Sejumlah Daerah, Bapanas Jamin Stabilitas. Wali Kota Bandung Muhammad Farhan mengungkapkan kelangkaan beras untuk jenis tertentu masih terjadi di wilayah Kota Bandung. Ia menyebut Kement...
+
+[18] No=731 | Panjang=302 kata | Confidence=0.7785
+    Judul   : Mendag: Harga Beras Mulai Turun, Distribusi SPHP Dipercepat
+    Aktual  : Harga Turun  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Mendag: Harga Beras Mulai Turun, Distribusi SPHP Dipercepat. Menteri Perdagangan (Mendag) Budi Santoso mengatakan harga beras yang sempat naik di tengah produksi melimpah, sudah mulai turun. Hal ini menyusul percepatan d...
+
+[19] No=72 | Panjang=229 kata | Confidence=0.4932
+    Judul   : Kendalikan Harga Bahan Pokok, Surabaya Jalin Kerja Sama Antardaerah
+    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
+    Cuplikan: Kendalikan Harga Bahan Pokok, Surabaya Jalin Kerja Sama Antardaerah. Pemerintah Kota Surabaya menjalin kerja sama antardaerah dengan sejumlah produsen di Jawa Timur untuk mengendalikan harga bahan pokok. Kerja sama dilak...
+
+[20] No=786 | Panjang=244 kata | Confidence=0.6391
+    Judul   : Wamentan: Jangan Sampai Gabah Kering Dibeli Murah di Bawah HPP
+    Aktual  : Harga Turun  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Wamentan: Jangan Sampai Gabah Kering Dibeli Murah di Bawah HPP. Wakil Menteri Pertanian (Wamentan), Sudaryono, menyoroti harga gabah yang saat ini hanya mencapai Rp 5.000 per kilogram. Menurutnya hal ini dianggap sangat ...
+
+[21] No=422 | Panjang=370 kata | Confidence=0.8905
+    Judul   : Bapanas Tegaskan Kenaikan IPH Bukan Lonjakan Harga Pangan
+    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Bapanas Tegaskan Kenaikan IPH Bukan Lonjakan Harga Pangan. Badan Pangan Nasional (Bapanas) menegaskan kenaikan Indeks Perkembangan Harga (IPH) tidak otomatis mencerminkan lonjakan harga pangan di atas batas acuan pemerin...
+
+[22] No=329 | Panjang=295 kata | Confidence=0.5859
+    Judul   : Kemendag Sebut Realisasi DMO Minyakita Melambat Akibat Tekanan Ekspor CPO
+    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
+    Cuplikan: Kemendag Sebut Realisasi DMO Minyakita Melambat Akibat Tekanan Ekspor CPO. Kementerian Perdagangan (Kemendag) menyebut realisasi domestic market obligation (DMO) untuk program Minyakita mengalami perlambatan seiring teka...
+
+[23] No=846 | Panjang=511 kata | Confidence=0.9318
+    Judul   : Perang Dagang dan Pergolakan Timteng, Pemerintah Diminta Tekan Harga Kedelai
+    Aktual  : Stabil / Kebijakan  -->  Prediksi: Harga Naik
+    Cuplikan: Perang Dagang dan Pergolakan Timteng, Pemerintah Diminta Tekan Harga Kedelai. Ketua Koperasi Produsen Tahu Tempe Indonesia (Kopti) Jawa Tengah (Jateng) Sutrisno Supriantoro meminta pemerintah mengantisipasi makin melambu...
+
+[24] No=115 | Panjang=477 kata | Confidence=0.9039
+    Judul   : Meneladani Resolusi Pangan Nabi dari Akar Rumput
+    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Meneladani Resolusi Pangan Nabi dari Akar Rumput. Oleh: Ahmad Dumyathi Bashori, Dosen Senior Fakultas Ekonomi dan Bisnis (FEB) UIN Syarif Hidayatullah Jakarta; Peneliti PPEPM (Pusat pengembangan Ekonomi dan Pemberdayaan ...
+
+[25] No=773 | Panjang=236 kata | Confidence=0.9589
+    Judul   : Mendag Jamin Harga Minyakita tidak Naik, Fokus Perluas Distribusi
+    Aktual  : Harga Naik  -->  Prediksi: Stabil / Kebijakan
+    Cuplikan: Mendag Jamin Harga Minyakita tidak Naik, Fokus Perluas Distribusi. Menteri Perdagangan (Mendag) Budi Santoso menegaskan pemerintah saat ini mempertahankan harga eceran tertinggi (HET) minyak goreng rakyat atau Minyakita ...
