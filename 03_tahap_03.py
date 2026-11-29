@@ -8,7 +8,7 @@ Acuan:
 - Materi 09 - Transformer.pdf (Transformer Encoder, Self-Attention, Positional Encoding)
 - IndoNLU (Wilie dkk., 2020): IndoBERTLARGE (indobenchmark/indobert-large-p1,
   335,2 juta parameter, 24 layer, 16 attention heads, hidden size 1024).
-
+ 
 Konfigurasi Optimal untuk PC Target (i5-12400F + RAM 16 GB + RTX 3050 8 GB):
 - Menggunakan PyTorch CUDA + Mixed Precision (FP16)
 - batch_size = 4 dengan gradient_accumulation_steps = 4 (effective batch = 16)
@@ -52,9 +52,11 @@ import torch.nn as nn
 from sklearn.metrics import accuracy_score, f1_score
 from torch.utils.data import DataLoader, Dataset
 
-# Pastikan encoding UTF-8 di Windows Console
+# Pastikan encoding UTF-8 & stabilitas Hugging Face di Windows
 if sys.platform.startswith("win"):
     os.environ["PYTHONUTF8"] = "1"
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
@@ -317,18 +319,25 @@ def main():
     if args.check_env:
         return
 
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
+    from transformers import (
+        AutoConfig,
+        AutoModelForSequenceClassification,
+        AutoTokenizer,
+        get_linear_schedule_with_warmup,
+    )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     use_fp16 = bool(args.fp16 and device.type == "cuda")
 
     print(f"\n[*] Memuat tokenizer & model pralatih: {args.model_name}...")
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
+    config = AutoConfig.from_pretrained(args.model_name)
+    config.id2label = ID_TO_LABEL
+    config.label2id = LABEL_TO_ID
+    config.num_labels = len(LABEL_TO_ID)
     model = AutoModelForSequenceClassification.from_pretrained(
         args.model_name,
-        num_labels=len(LABEL_TO_ID),
-        id2label=ID_TO_LABEL,
-        label2id=LABEL_TO_ID,
+        config=config,
     )
 
     if args.gradient_checkpointing and hasattr(model, "gradient_checkpointing_enable"):

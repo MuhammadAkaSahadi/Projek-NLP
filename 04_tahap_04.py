@@ -45,9 +45,11 @@ from sklearn.metrics import (
 )
 from torch.utils.data import DataLoader, Dataset
 
-# Pastikan encoding UTF-8 di Windows Console
+# Pastikan encoding UTF-8 & stabilitas Hugging Face di Windows
 if sys.platform.startswith("win"):
     os.environ["PYTHONUTF8"] = "1"
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
