@@ -10,14 +10,13 @@ Acuan:
   335,2 juta parameter, 24 layer, 16 attention heads, hidden size 1024).
  
 Konfigurasi Optimal untuk PC Target (i5-12400F + RAM 16 GB + RTX 3050 8 GB):
-- Menggunakan PyTorch CUDA + Mixed Precision BF16 (bfloat16) — jauh lebih stabil
-  dibanding FP16 untuk mencegah training collapse pada IndoBERT-Large 24 layer
-- batch_size = 4 dengan gradient_accumulation_steps = 4 (effective batch = 16)
-- gradient_checkpointing = True (hemat VRAM aktivasi 24 layer pada 8 GB VRAM)
-- Learning rate = 1e-5, epochs = 10, early stopping patience = 4
-- Class-weighted CrossEntropyLoss (mode 'balanced') untuk menangani
-  ketidakseimbangan kelas (Harga Turun lebih sedikit dibanding Stabil / Kebijakan)
-- Early Stopping & Best Model Checkpoint berdasarkan Validation Macro-F1
+- i5-12400F tidak memiliki iGPU sehingga tampilan Windows memakai ~0.8-1.2 GB VRAM RTX 3050.
+- Optimizer default: Adafactor (hemat ~2.6 GB VRAM dibanding AdamW sehingga tidak
+  tumpah ke Shared GPU Memory / System RAM Windows).
+- Presisi BF16 (bfloat16) + gradient_checkpointing (use_reentrant=False)
+- batch_size = 2 dengan gradient_accumulation_steps = 8 (effective batch = 16)
+- max_length = 320, lr = 1e-5, epochs = 10, early stopping patience = 4
+- Class-weighted CrossEntropyLoss (mode 'balanced') + logging live per step
 
 Input:
   01_data/03_train.csv  (610 artikel)
@@ -267,6 +266,9 @@ def cek_lingkungan(df_train: pd.DataFrame, df_val: pd.DataFrame, args):
         gpu_name = torch.cuda.get_device_name(0)
         vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
         print(f"GPU Terdeteksi        : {gpu_name} ({vram_gb:.2f} GB VRAM)")
+        if hasattr(torch.cuda, "mem_get_info"):
+            free_b, total_b = torch.cuda.mem_get_info(0)
+            print(f"VRAM Bebas Saat Ini   : {free_b / (1024 ** 3):.2f} / {total_b / (1024 ** 3):.2f} GB")
     else:
         print("[PERINGATAN] CUDA tidak terdeteksi (PyTorch berjalan di CPU).")
         print("             Pada PC RTX 3050, pastikan sudah menginstal PyTorch versi CUDA")
@@ -276,10 +278,10 @@ def cek_lingkungan(df_train: pd.DataFrame, df_val: pd.DataFrame, args):
     print(f"Max Token Length      : {args.max_length}")
     print(f"Batch Size            : {args.batch_size} (Grad Accum: {args.grad_accum} -> Effective: {args.batch_size * args.grad_accum})")
     print(f"Epochs                : {args.epochs} (Early Stopping Patience: {args.patience})")
-    print(f"Learning Rate         : {args.lr} (Warmup Ratio: {args.warmup_ratio}, Weight Decay: {args.weight_decay})")
+    print(f"Optimizer & LR        : {args.optimizer.upper()} | lr={args.lr} (Warmup: {args.warmup_ratio}, Weight Decay: {args.weight_decay})")
     device = torch.device("cuda" if cuda_ok else "cpu")
     eff_prec = resolve_precision(args.precision, device)
-    print(f"Precision Mode        : {eff_prec.upper()} (diminta: {args.precision.upper()})")
+    print(f"Precision Mode        : {eff_prec.upper()} (diminta: {args.precision.upper()}) | Attn: {args.attn_impl}")
     print(f"Gradient Checkpointing: {args.gradient_checkpointing}")
     print(f"Class Weight Mode     : {args.class_weight_mode}")
 
@@ -306,13 +308,20 @@ def main():
         description="Tahap 03: Fine-tuning IndoBERT-Large untuk Klasifikasi Berita Pertanian"
     )
     parser.add_argument("--model-name", type=str, default=DEFAULT_MODEL_NAME, help="Nama model HuggingFace")
-    parser.add_argument("--max-length", type=int, default=384, help="Panjang token maksimum (default: 384)")
-    parser.add_argument("--batch-size", type=int, default=4, help="Batch size per langkah GPU (default: 4)")
-    parser.add_argument("--grad-accum", type=int, default=4, help="Gradient accumulation steps (default: 4)")
+    parser.add_argument("--max-length", type=int, default=320, help="Panjang token maksimum (default: 320)")
+    parser.add_argument("--batch-size", type=int, default=2, help="Batch size per langkah GPU (default: 2)")
+    parser.add_argument("--grad-accum", type=int, default=8, help="Gradient accumulation steps (default: 8)")
     parser.add_argument("--epochs", type=int, default=10, help="Maksimum jumlah epoch (default: 10)")
     parser.add_argument("--patience", type=int, default=4, help="Early stopping patience berbasis val_macro_f1 (default: 4)")
-    parser.add_argument("--lr", type=float, default=1e-5, help="Learning rate AdamW (default: 1e-5)")
-    parser.add_argument("--weight-decay", type=float, default=0.01, help="Weight decay AdamW (default: 0.01)")
+    parser.add_argument(
+        "--optimizer",
+        type=str,
+        choices=["adafactor", "adamw"],
+        default="adafactor",
+        help="Optimizer (default: adafactor agar hemat ~2.6 GB VRAM di RTX 3050 8GB)",
+    )
+    parser.add_argument("--lr", type=float, default=1e-5, help="Learning rate (default: 1e-5)")
+    parser.add_argument("--weight-decay", type=float, default=0.01, help="Weight decay (default: 0.01)")
     parser.add_argument("--warmup-ratio", type=float, default=0.10, help="Proporsi warmup scheduler (default: 0.10)")
     parser.add_argument("--max-grad-norm", type=float, default=1.0, help="Gradient clipping norm (default: 1.0)")
     parser.add_argument(
@@ -330,11 +339,19 @@ def main():
         help="Presisi training di GPU CUDA (default: bf16 agar stabil untuk IndoBERT-Large)",
     )
     parser.add_argument(
+        "--attn-impl",
+        type=str,
+        choices=["eager", "sdpa"],
+        default="eager",
+        help="Implementasi attention (default: eager untuk menghindari stall kompilasi SDPA di Windows)",
+    )
+    parser.add_argument(
         "--gradient-checkpointing",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="Aktifkan gradient checkpointing untuk hemat VRAM 8 GB (default: True)",
     )
+    parser.add_argument("--log-every", type=int, default=20, help="Cetak progres setiap N batch (default: 20)")
     parser.add_argument("--seed", type=int, default=SEED, help="Random seed (default: 42)")
     parser.add_argument("--check-env", action="store_true", help="Hanya cek kesiapan GPU, data, dan bobot kelas tanpa training")
 
@@ -354,6 +371,7 @@ def main():
         return
 
     from transformers import (
+        Adafactor,
         AutoConfig,
         AutoModelForSequenceClassification,
         AutoTokenizer,
@@ -363,24 +381,38 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     precision = resolve_precision(args.precision, device)
 
-    print(f"\n[*] Memuat tokenizer & model pralatih: {args.model_name}...")
+    print(f"\n[*] Memuat tokenizer & model pralatih: {args.model_name}...", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
     config = AutoConfig.from_pretrained(args.model_name)
     config.id2label = ID_TO_LABEL
     config.label2id = LABEL_TO_ID
     config.num_labels = len(LABEL_TO_ID)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        args.model_name,
-        config=config,
-    )
+    try:
+        model = AutoModelForSequenceClassification.from_pretrained(
+            args.model_name,
+            config=config,
+            attn_implementation=args.attn_impl,
+        )
+    except TypeError:
+        model = AutoModelForSequenceClassification.from_pretrained(
+            args.model_name,
+            config=config,
+        )
 
     if args.gradient_checkpointing and hasattr(model, "gradient_checkpointing_enable"):
         if hasattr(model.config, "use_cache"):
             model.config.use_cache = False
-        model.gradient_checkpointing_enable()
-        print("[*] Gradient checkpointing diaktifkan untuk efisiensi VRAM.")
+        try:
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        except TypeError:
+            model.gradient_checkpointing_enable()
+        print("[*] Gradient checkpointing (use_reentrant=False) diaktifkan untuk efisiensi VRAM.", flush=True)
 
     model.to(device)
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+        alloc_gb = torch.cuda.memory_allocated(device) / (1024 ** 3)
+        print(f"[*] Bobot model dimuat ke GPU (VRAM terpakai: {alloc_gb:.2f} GB).", flush=True)
 
     train_ds = BeritaPertanianDataset(df_train["teks_bersih"], df_train["label_id"], tokenizer, args.max_length)
     val_ds = BeritaPertanianDataset(df_val["teks_bersih"], df_val["label_id"], tokenizer, args.max_length)
@@ -390,14 +422,14 @@ def main():
         batch_size=args.batch_size,
         shuffle=True,
         num_workers=0,
-        pin_memory=(device.type == "cuda"),
+        pin_memory=False,
     )
     val_loader = DataLoader(
         val_ds,
-        batch_size=max(args.batch_size, 8) if device.type == "cuda" else args.batch_size,
+        batch_size=max(args.batch_size, 4) if device.type == "cuda" else args.batch_size,
         shuffle=False,
         num_workers=0,
-        pin_memory=(device.type == "cuda"),
+        pin_memory=False,
     )
 
     cw = hitung_bobot_kelas(df_train["label_id"].to_numpy(), mode=args.class_weight_mode)
@@ -417,7 +449,16 @@ def main():
             "weight_decay": 0.0,
         },
     ]
-    optimizer = torch.optim.AdamW(optimizer_grouped_parameters, lr=args.lr)
+    if args.optimizer == "adafactor":
+        optimizer = Adafactor(
+            optimizer_grouped_parameters,
+            lr=args.lr,
+            scale_parameter=False,
+            relative_step=False,
+            warmup_init=False,
+        )
+    else:
+        optimizer = torch.optim.AdamW(optimizer_grouped_parameters, lr=args.lr)
 
     steps_per_epoch = max(1, (len(train_loader) + args.grad_accum - 1) // args.grad_accum)
     total_optim_steps = steps_per_epoch * args.epochs
@@ -431,8 +472,9 @@ def main():
     autocast_fn, scaler = get_amp_tools(precision, device)
 
     print("\n" + "=" * 80)
-    print(f"MEMULAI FINE-TUNING PADA DEVICE: {device.type.upper()} (PRECISION={precision.upper()})")
-    print("=" * 80)
+    print(f"MEMULAI FINE-TUNING PADA DEVICE: {device.type.upper()} (PRECISION={precision.upper()} | OPT={args.optimizer.upper()})")
+    print("Catatan: jangan klik/seleksi di dalam terminal Windows agar QuickEdit tidak menjeda proses.", flush=True)
+    print("=" * 80, flush=True)
 
     history = []
     best_val_f1 = -1.0
@@ -448,11 +490,12 @@ def main():
         running_loss = 0.0
         train_preds = []
         train_targets = []
+        total_steps = len(train_loader)
 
         for step, batch in enumerate(train_loader, start=1):
-            input_ids = batch["input_ids"].to(device, non_blocking=True)
-            attention_mask = batch["attention_mask"].to(device, non_blocking=True)
-            labels = batch["labels"].to(device, non_blocking=True)
+            input_ids = batch["input_ids"].to(device)
+            attention_mask = batch["attention_mask"].to(device)
+            labels = batch["labels"].to(device)
 
             with autocast_fn():
                 outputs = model(input_ids=input_ids, attention_mask=attention_mask)
@@ -469,7 +512,7 @@ def main():
             train_preds.extend(preds.cpu().numpy().tolist())
             train_targets.extend(labels.cpu().numpy().tolist())
 
-            if step % args.grad_accum == 0 or step == len(train_loader):
+            if step % args.grad_accum == 0 or step == total_steps:
                 if scaler is not None:
                     scaler.unscale_(optimizer)
                     torch.nn.utils.clip_grad_norm_(model.parameters(), args.max_grad_norm)
@@ -480,6 +523,19 @@ def main():
                     optimizer.step()
                 scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
+
+            if (epoch == 1 and step == 1) or (step % args.log_every == 0) or (step == total_steps):
+                el_s = time.time() - t0
+                vram_info = ""
+                if device.type == "cuda":
+                    peak_gb = torch.cuda.max_memory_allocated(device) / (1024 ** 3)
+                    vram_info = f" | Peak VRAM: {peak_gb:.2f} GB"
+                print(
+                    f"   [Epoch {epoch:02d} | Step {step:03d}/{total_steps:03d}] "
+                    f"Loss: {running_loss / max(len(train_targets), 1):.4f} | "
+                    f"Waktu: {el_s:5.1f}s{vram_info}",
+                    flush=True,
+                )
 
         train_loss = running_loss / max(len(train_targets), 1)
         train_acc = accuracy_score(train_targets, train_preds)
@@ -523,6 +579,8 @@ def main():
             tokenizer.save_pretrained(DIR_SAVED_MODEL)
             cfg_meta = {
                 "model_name": args.model_name,
+                "optimizer": args.optimizer,
+                "attn_impl": args.attn_impl,
                 "max_length": args.max_length,
                 "batch_size": args.batch_size,
                 "grad_accum": args.grad_accum,
